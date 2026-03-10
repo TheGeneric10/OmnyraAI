@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmnyraAI v0.26.0</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Times New Roman", serif;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    .wrapper {
+      width: 760px;
+      margin: 20px auto;
+      border: 1px solid #333;
+      background: #fff;
+    }
+
+    .header {
+      background: #002b55;
+      color: #fff;
+      padding: 12px;
+      text-align: center;
+      border-bottom: 2px solid #001a33;
+    }
+
+    .content {
+      padding: 12px;
+    }
+
+    .chat-box {
+      border: 1px solid #999;
+      height: 320px;
+      overflow-y: auto;
+      padding: 8px;
+      background: #fcfcfc;
+      margin-bottom: 10px;
+    }
+
+    .line {
+      margin: 4px 0;
+      padding: 4px;
+      border-bottom: 1px dotted #ddd;
+      white-space: pre-wrap;
+    }
+
+    .user { color: #0b3d91; }
+    .assistant { color: #1f5f2d; }
+    .system { color: #6b3b00; }
+
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 4px; vertical-align: top; }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 6px;
+      border: 1px solid #888;
+      font-family: "Courier New", monospace;
+    }
+
+    button {
+      padding: 6px 10px;
+      border: 1px solid #333;
+      background: #e0e0e0;
+      cursor: pointer;
+    }
+
+    .footer {
+      background: #efefef;
+      border-top: 1px solid #ccc;
+      padding: 8px;
+      font-size: 12px;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="header">
+      <h1 style="margin:0;font-size:22px;">OmnyraAI Basic Chat</h1>
+      <div>Version 0.26.0</div>
+    </div>
+    <div class="content">
+      <div id="chat" class="chat-box" aria-live="polite"></div>
+
+      <table>
+        <tr>
+          <td style="width:85%;">
+            <label for="message"><b>Message:</b></label>
+            <input id="message" type="text" placeholder="Type message or: calc: add 2 3" />
+          </td>
+          <td style="width:15%; text-align:right;">
+            <label>&nbsp;</label><br>
+            <button id="sendBtn">Send</button>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <div class="footer">
+      Commands: <code>help</code>, <code>version</code>, <code>history</code>, or math via <code>calc:</code>.
+    </div>
+  </div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const messageInput = document.getElementById('message');
+    const sendBtn = document.getElementById('sendBtn');
+
+    function appendLine(role, text) {
+      const line = document.createElement('div');
+      line.className = `line ${role}`;
+      line.textContent = `${role.toUpperCase()}: ${text}`;
+      chat.appendChild(line);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const message = messageInput.value.trim();
+      if (!message) return;
+
+      appendLine('user', message);
+      messageInput.value = '';
+      sendBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          appendLine('system', data.error || 'Request failed');
+        } else {
+          appendLine('assistant', data.reply);
+        }
+      } catch (error) {
+        appendLine('system', 'Network error. Is the Python server running?');
+      } finally {
+        sendBtn.disabled = false;
+        messageInput.focus();
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    messageInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+
+    appendLine('system', 'Connected to OmnyraAI basic interface v0.26.0');
+  </script>
+</body>
+</html>
